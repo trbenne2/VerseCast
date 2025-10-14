@@ -1,0 +1,38 @@
+# Enforce LF line endings for all text files
+* text=auto eol=lf
+
+# Treat the following as text and normalize line endings
+*.js     text eol=lf
+*.jsx    text eol=lf
+*.ts     text eol=lf
+*.tsx    text eol=lf
+*.json   text eol=lf
+*.css    text eol=lf
+*.html   text eol=lf
+*.md     text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.sh     text eol=lf
+
+# Binary files (no diff / line normalization)
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.svg    binary
+*.ico    binary
+*.pdf    binary
+*.woff   binary
+*.woff2  binary
+*.ttf    binary
+
+# Make sure shell scripts have correct line endings and execute permission
+*.sh text eol=lf
+
+# enforce consistent diff behavior for lockfiles
+package-lock.json -diff
+yarn.lock -diff
+pnpm-lock.yaml -diff
+
+# VS Code workspace files should be treated as text but not normalized to CRLF
+*.code-workspace text eol=lf
