@@ -71,7 +71,7 @@ Open the local URL Vite prints (usually [http://localhost:5173](http://localhost
 3. **Click Go live.** The popup opens the first time. Drag it to your second screen and press F11 for fullscreen.
 4. **Press → or ←** to put the next or previous slide live. Page Down and Page Up work too, which is what most clickers send. The keys work in both windows, except while you are typing a verse.
 5. **Use Blackout** to cut to black. The slide's **LIVE** marker changes to **HIDDEN**. Click it again to return, or go live with another slide.
-6. **Switch version** with the dropdown. The deck changes right away; the live slide changes when you go live. A verse the new version leaves out stays as it was.
+6. **Switch version** with the dropdown. The deck and the live slide both change right away. A verse the new version leaves out stays as it was.
 7. **Adjust the look** with Dark/Light, Max font, Padding and Show ref. Changes appear on the live slide immediately.
 
 If nothing opens, allow popups for the site.
