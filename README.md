@@ -14,6 +14,7 @@ Built with **Vite + React + TypeScript + Tailwind** and includes a **dual-screen
 - **Popup presenter (dual-screen)**: a second window for your recording screen that updates instantly.
 - **True preview**: the preview and the popup break lines in the same places at any window size.
 - **Text that fits**: long verses shrink to stay inside the margins.
+- **Arrow keys and clickers**: step through the deck live, from either window.
 - **Blackout**: cut to black and back without losing your place.
 - **Survives reloads**: the deck, live verse and settings are saved in the browser.
 
@@ -39,7 +40,9 @@ src/
 │  ├─ versions.ts             # List of Bible versions, and loading them
 │  ├─ lookupVerse.ts          # Looks up a verse or range in a source
 │  └─ sources/                # Local JSON source, plus a sketch of an API source
-├─ hooks/useVersion.ts        # Loads the chosen version for the controller
+├─ hooks/
+│  ├─ useStepKeys.ts          # Arrow keys and clickers, in both windows
+│  └─ useVersion.ts           # Loads the chosen version for the controller
 └─ utils/
    ├─ presenterBus.ts         # Controller to popup messages
    ├─ openPresenterPopup.ts   # Opens or finds the popup window
@@ -66,9 +69,10 @@ Open the local URL Vite prints (usually [http://localhost:5173](http://localhost
 1. **Add a verse or a range.** Type something like `John 1:1` or `Ps 23:1-6` and press Enter. A range stays within one chapter, and one that is too long to read on a single slide is refused.
 2. **Select a slide** in the list to preview it. This never changes what the audience sees.
 3. **Click Go live.** The popup opens the first time. Drag it to your second screen and press F11 for fullscreen.
-4. **Use Blackout** to cut to black. The slide's **LIVE** marker changes to **HIDDEN**. Click it again to return, or go live with another slide.
-5. **Switch version** with the dropdown. The deck changes right away; the live slide changes when you go live. A verse the new version leaves out stays as it was.
-6. **Adjust the look** with Dark/Light, Max font, Padding and Show ref. Changes appear on the live slide immediately.
+4. **Press → or ←** to put the next or previous slide live. Page Down and Page Up work too, which is what most clickers send. The keys work in both windows, except while you are typing a verse.
+5. **Use Blackout** to cut to black. The slide's **LIVE** marker changes to **HIDDEN**. Click it again to return, or go live with another slide.
+6. **Switch version** with the dropdown. The deck changes right away; the live slide changes when you go live. A verse the new version leaves out stays as it was.
+7. **Adjust the look** with Dark/Light, Max font, Padding and Show ref. Changes appear on the live slide immediately.
 
 If nothing opens, allow popups for the site.
 
@@ -115,6 +119,5 @@ To add a version, make sure its license allows it, then:
 
 ## Roadmap
 
-- **Arrow keys** to step through the deck live
 - **Drag-to-reorder** deck
 - **Themes**: fonts, background images, color presets
