@@ -82,6 +82,27 @@ test('changing one setting keeps the others', () => {
   expect(state.settings).toEqual({ ...initialState.settings, maxFontPx: 120 })
 })
 
+describe('switching version', () => {
+  const source = {
+    get: (_: string, __: string, verse: string) => (verse === '2' ? null : 'Modern'),
+  }
+  const before = run(add('1'), add('2'), { type: 'select', id: '1' }, { type: 'goLive' })
+  const after = reducer(before, { type: 'switchVersion', version: 'BSB', source })
+
+  test('changes the deck and remembers the choice', () => {
+    expect(after.version).toBe('BSB')
+    expect(after.slides[0]).toEqual({ ...slide('1'), text: 'Modern', version: 'BSB' })
+  })
+
+  test('leaves a slide alone if the new version does not have that verse', () => {
+    expect(after.slides[1]).toEqual(slide('2'))
+  })
+
+  test('never changes what is live', () => {
+    expect(after.live).toEqual(slide('1'))
+  })
+})
+
 describe('parseState', () => {
   test('restores what was saved', () => {
     const state = run(add('1'), { type: 'goLive' }, { type: 'toggleBlackout' })
@@ -91,6 +112,7 @@ describe('parseState', () => {
   test('fills in settings that an older save did not have', () => {
     const saved = JSON.stringify({ slides: [], settings: { dark: true } })
     expect(parseState(saved).settings).toEqual({ ...initialState.settings, dark: true })
+    expect(parseState(saved).version).toBe('KJV')
   })
 
   test.each([null, '', '{oops', 'null', '5', '{}'])('starts fresh from %j', (json) => {

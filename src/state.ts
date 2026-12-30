@@ -1,3 +1,6 @@
+import { lookupVerse, type BibleSource } from './bible/lookupVerse'
+import { parseReference } from './bible/parseReference'
+
 export type Slide = { id: string; ref: string; text: string; version: string }
 export type Settings = { dark: boolean; maxFontPx: number; padded: boolean; showRef: boolean }
 
@@ -9,6 +12,8 @@ export type State = {
   live: Slide | null
   /** Hides `live` without forgetting it. */
   blackout: boolean
+  /** The Bible version for the deck and for new slides. */
+  version: string
   settings: Settings
 }
 
@@ -18,6 +23,7 @@ export type Action =
   | { type: 'remove'; id: string }
   | { type: 'goLive' }
   | { type: 'toggleBlackout' }
+  | { type: 'switchVersion'; version: string; source: BibleSource }
   | { type: 'settings'; patch: Partial<Settings> }
 
 export const initialState: State = {
@@ -25,11 +31,19 @@ export const initialState: State = {
   selectedId: null,
   live: null,
   blackout: false,
+  version: 'KJV',
   settings: { dark: false, maxFontPx: 96, padded: true, showRef: true },
 }
 
 export function selectedSlide(state: State): Slide | null {
   return state.slides.find((s) => s.id === state.selectedId) ?? null
+}
+
+/** The same verse in another version, or the same slide if that version leaves the verse out. */
+function inVersion(slide: Slide, version: string, source: BibleSource): Slide {
+  const ref = parseReference(slide.ref)
+  const text = ref && lookupVerse(source, ref)
+  return text ? { ...slide, text, version } : slide
 }
 
 export function reducer(state: State, action: Action): State {
@@ -55,6 +69,10 @@ export function reducer(state: State, action: Action): State {
     }
     case 'toggleBlackout':
       return { ...state, blackout: !state.blackout }
+    case 'switchVersion': {
+      const { version, source } = action
+      return { ...state, version, slides: state.slides.map((s) => inVersion(s, version, source)) }
+    }
     case 'settings':
       return { ...state, settings: { ...state.settings, ...action.patch } }
   }
