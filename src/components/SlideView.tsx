@@ -52,7 +52,7 @@ export default function SlideView({ slide, settings }: { slide: Slide; settings:
               justifyContent: 'safe center',
             }}
           >
-            <p style={{ margin: 0 }}>{slide.text}</p>
+            <p style={{ margin: 0, textWrap: 'balance' }}>{slide.text}</p>
             {showRef && (
               <p style={{ margin: '0.5em 0 0', fontSize: '0.45em', opacity: 0.7 }}>
                 {slide.ref} · {slide.version}

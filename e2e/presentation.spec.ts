@@ -145,6 +145,19 @@ test('the longest verse fits, and the preview matches the popup', async ({ page 
   await page.screenshot({ path: testInfo.outputPath('controller.png') })
 })
 
+test('a verse does not leave one word alone on its last line', async ({ page }) => {
+  await add(page, 'John 3:16')
+  const widths = await slide(page)
+    .getByText('For God so loved')
+    .evaluate((verse) => {
+      const text = document.createRange()
+      text.selectNodeContents(verse)
+      return [...text.getClientRects()].map((line) => line.width)
+    })
+  expect(widths.length).toBeGreaterThan(1)
+  expect(widths.at(-1)! / Math.max(...widths)).toBeGreaterThan(0.5)
+})
+
 test('a blocked popup is reported and nothing goes live', async ({ page }) => {
   await page.evaluate(() => (window.open = () => null))
   await add(page, 'John 3:16')
