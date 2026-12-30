@@ -1,0 +1,99 @@
+import { describe, expect, test } from 'vitest'
+import { initialState, parseState, reducer, selectedSlide, type Action, type Slide } from './state'
+
+const slide = (id: string): Slide => ({
+  id,
+  ref: `John 1:${id}`,
+  text: `Verse ${id}`,
+  version: 'KJV',
+})
+const run = (...actions: Action[]) => actions.reduce(reducer, initialState)
+const add = (id: string): Action => ({ type: 'add', slide: slide(id) })
+
+describe('deck', () => {
+  test('adding selects the new slide', () => {
+    const state = run(add('1'), add('2'))
+    expect(state.slides).toEqual([slide('1'), slide('2')])
+    expect(selectedSlide(state)).toEqual(slide('2'))
+  })
+
+  test('selecting changes only the selection', () => {
+    const before = run(add('1'), add('2'))
+    expect(reducer(before, { type: 'select', id: '1' })).toEqual({ ...before, selectedId: '1' })
+  })
+
+  test.each([
+    ['the next slide after removing a middle one', '2', '2', '3'],
+    ['the previous slide after removing the last one', '3', '3', '2'],
+    ['the same slide after removing a different one', '1', '3', '1'],
+  ])('selects %s', (_, selected, removed, expected) => {
+    const state = run(
+      add('1'),
+      add('2'),
+      add('3'),
+      { type: 'select', id: selected },
+      { type: 'remove', id: removed }
+    )
+    expect(state.slides).toHaveLength(2)
+    expect(state.selectedId).toBe(expected)
+  })
+
+  test('removing the only slide leaves nothing selected', () => {
+    const state = run(add('1'), { type: 'remove', id: '1' })
+    expect(state.slides).toEqual([])
+    expect(selectedSlide(state)).toBeNull()
+  })
+})
+
+describe('live', () => {
+  test('going live shows the selected slide', () => {
+    expect(run(add('1'), { type: 'goLive' }).live).toEqual(slide('1'))
+  })
+
+  test('going live with nothing selected changes nothing', () => {
+    expect(run({ type: 'goLive' })).toEqual(initialState)
+  })
+
+  test('editing the deck never changes what is live', () => {
+    const state = run(
+      add('1'),
+      { type: 'goLive' },
+      add('2'),
+      { type: 'select', id: '1' },
+      { type: 'remove', id: '1' }
+    )
+    expect(state.live).toEqual(slide('1'))
+  })
+
+  test('blackout hides the live slide without forgetting it', () => {
+    const dark = run(add('1'), { type: 'goLive' }, { type: 'toggleBlackout' })
+    expect(dark).toMatchObject({ blackout: true, live: slide('1') })
+    expect(reducer(dark, { type: 'toggleBlackout' }).blackout).toBe(false)
+  })
+
+  test('going live lifts a blackout', () => {
+    const state = run(add('1'), { type: 'toggleBlackout' }, { type: 'goLive' })
+    expect(state).toMatchObject({ blackout: false, live: slide('1') })
+  })
+})
+
+test('changing one setting keeps the others', () => {
+  const state = run({ type: 'settings', patch: { maxFontPx: 120 } })
+  expect(state.settings).toEqual({ ...initialState.settings, maxFontPx: 120 })
+})
+
+describe('parseState', () => {
+  test('restores what was saved', () => {
+    const state = run(add('1'), { type: 'goLive' }, { type: 'toggleBlackout' })
+    expect(parseState(JSON.stringify(state))).toEqual(state)
+  })
+
+  test('fills in settings that an older save did not have', () => {
+    const saved = JSON.stringify({ slides: [], settings: { dark: true } })
+    expect(parseState(saved).settings).toEqual({ ...initialState.settings, dark: true })
+  })
+
+  test.each([null, '', '{oops', 'null', '5', '{}'])('starts fresh from %j', (json) => {
+    expect(parseState(json)).toEqual(initialState)
+  })
+})
