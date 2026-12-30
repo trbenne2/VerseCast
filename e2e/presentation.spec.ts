@@ -27,6 +27,7 @@ function measure(page: Page) {
     const scale = 1080 / box.height
     return {
       fontSize: getComputedStyle(verse).fontSize,
+      referenceSize: getComputedStyle(reference).fontSize,
       top: Math.round((verse.getBoundingClientRect().top - box.top) * scale),
       bottom: Math.round((box.bottom - reference.getBoundingClientRect().bottom) * scale),
       left: Math.round((verse.getBoundingClientRect().left - box.left) * scale),
@@ -283,4 +284,38 @@ test('a slow download does not override a later choice', async ({ page }) => {
   await (await slow).finished()
   await page.waitForTimeout(300) // Long enough for a late switch to show up.
   await expect(slide(page)).toContainText('John 3:16 · KJV')
+})
+
+test('a range of verses shares one slide', async ({ page }) => {
+  await add(page, 'Ps 23:1-6')
+  await expect(page.getByRole('listitem')).toHaveCount(1)
+  const popup = await goLiveInNewPopup(page)
+  await expect(slide(popup)).toContainText('I shall not want. He maketh me to lie down')
+  await expect(slide(popup)).toContainText('dwell in the house of the LORD for ever.')
+  await expect(slide(popup)).toContainText('Psalm 23:1-6 · KJV')
+
+  await page.getByLabel('Version').selectOption('BSB')
+  await expect(slide(page)).toContainText('He makes me lie down in green pastures')
+  await expect(slide(page)).toContainText('Psalm 23:1-6 · BSB')
+})
+
+test('a range close to the limit stays inside the margins and readable', async ({ page }) => {
+  await add(page, 'Ps 91:1-16')
+  for (const version of ['KJV', 'BSB']) {
+    await page.getByLabel('Version').selectOption(version)
+    await expect(slide(page)).toContainText(`Psalm 91:1-16 · ${version}`)
+    const { fontSize, referenceSize, top, bottom } = await measure(page)
+    expect(parseInt(fontSize)).toBeGreaterThanOrEqual(36)
+    expect(parseInt(referenceSize)).toBeGreaterThanOrEqual(28)
+    expect(top).toBeGreaterThanOrEqual(MARGIN)
+    expect(bottom).toBeGreaterThanOrEqual(MARGIN)
+  }
+})
+
+test('a range that is too long for one slide is refused', async ({ page }) => {
+  await add(page, 'Ps 119:1-176')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Psalm 119:1-176 is too long for one slide. Try fewer verses.'
+  )
+  await expect(page.getByRole('listitem')).toHaveCount(0)
 })
