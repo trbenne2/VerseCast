@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer } from 'react'
 import VerseInput from './components/VerseInput'
 import SlideList from './components/SlideList'
 import SlideView from './components/SlideView'
-import { parseReference } from './bible/parseReference'
+import { formatReference, parseReference } from './bible/parseReference'
 import { lookupVerse, type BibleSource } from './bible/lookupVerse'
 import { VERSIONS } from './bible/versions'
 import { useVersion } from './hooks/useVersion'
@@ -11,6 +11,8 @@ import { publish } from './utils/presenterBus'
 import { openPresenterPopup } from './utils/openPresenterPopup'
 
 const STORAGE_KEY = 'versecast:v1'
+// About 38px on a 1080p screen. Any longer and the text is too small to read from a distance.
+const MAX_SLIDE_CHARS = 1500
 
 export default function App() {
   const [state, dispatch] = useReducer(reducer, null, () =>
@@ -41,9 +43,10 @@ export default function App() {
     const ref = parseReference(input)
     if (!ref) return 'Type a verse like John 3:16.'
 
-    const name = `${ref.book} ${ref.chapter}:${ref.verse}`
+    const name = formatReference(ref)
     const text = bible.source && lookupVerse(bible.source, ref)
     if (!text) return `${name} is not in the ${bible.version}.`
+    if (text.length > MAX_SLIDE_CHARS) return `${name} is too long for one slide. Try fewer verses.`
 
     const slide = { id: crypto.randomUUID(), ref: name, text, version: bible.version }
     dispatch({ type: 'add', slide })

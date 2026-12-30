@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { ALIASES } from './aliases'
 import { normalizeBook } from './normalizeBook'
-import { parseReference } from './parseReference'
+import { formatReference, parseReference } from './parseReference'
 
 describe('normalizeBook', () => {
   const books = [...new Set(Object.values(ALIASES))]
@@ -47,7 +47,34 @@ describe('parseReference', () => {
     expect(parseReference(input)).toEqual(ref)
   })
 
+  test.each(['John 1:1-5', 'jn 1:1 - 5', 'John 1:1\u20135', 'John 1:1\u20145'])(
+    'parses range %j',
+    (input) => {
+      expect(parseReference(input)).toEqual({
+        book: 'John',
+        chapter: '1',
+        verse: '1',
+        lastVerse: '5',
+      })
+    }
+  )
+
+  test('treats a range of one verse as that verse', () => {
+    expect(parseReference('John 1:5-5')).toEqual({ book: 'John', chapter: '1', verse: '5' })
+  })
+
+  test.each(['John 1:5-1', 'John 1:1-', 'John 1:50-2:3', 'John 1:1-2-3'])(
+    'rejects range %j',
+    (input) => {
+      expect(parseReference(input)).toBeNull()
+    }
+  )
+
   test.each(['', 'John', 'John 3', '3:16', 'Hezekiah 3:16'])('rejects %j', (input) => {
     expect(parseReference(input)).toBeNull()
   })
+})
+
+test.each(['1 John 4:8', 'John 1:1-5'])('formatReference writes %j the way it is read', (name) => {
+  expect(formatReference(parseReference(name)!)).toBe(name)
 })

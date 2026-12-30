@@ -9,6 +9,7 @@ Built with **Vite + React + TypeScript + Tailwind** and includes a **dual-screen
 
 - **The whole Bible, offline**: King James (KJV) and Berean Standard (BSB). Switch any time without changing what the audience sees.
 - **Verse input**: type `Book Chapter:Verse` (e.g., `John 3:16`, `Ps 23:4`, `1 Sam 3:4`) and add it to your deck.
+- **Verse ranges**: `Ps 23:1-6` puts all six verses on one slide.
 - **Selected and live are separate**: line up the next verse while the current one stays on screen.
 - **Popup presenter (dual-screen)**: a second window for your recording screen that updates instantly.
 - **True preview**: the preview and the popup break lines in the same places at any window size.
@@ -32,11 +33,11 @@ src/
 │  ├─ SlideList.tsx           # Deck: select, delete, LIVE marker
 │  └─ SlideView.tsx           # Draws a slide (used by the preview and the popup)
 ├─ bible/
-│  ├─ parseReference.ts       # "Book C:V" -> {book, chapter, verse}
+│  ├─ parseReference.ts       # "John 1:1-5" -> {book, chapter, verse, lastVerse}
 │  ├─ normalizeBook.ts        # Book names and short names (Jn -> John)
 │  ├─ aliases.ts              # Short names
 │  ├─ versions.ts             # List of Bible versions, and loading them
-│  ├─ lookupVerse.ts          # Looks up a verse in a source
+│  ├─ lookupVerse.ts          # Looks up a verse or range in a source
 │  └─ sources/                # Local JSON source, plus a sketch of an API source
 ├─ hooks/useVersion.ts        # Loads the chosen version for the controller
 └─ utils/
@@ -62,7 +63,7 @@ Open the local URL Vite prints (usually [http://localhost:5173](http://localhost
 
 ## Usage
 
-1. **Add a verse.** Type something like `John 1:1` or `Ps 23:4` and press Enter.
+1. **Add a verse or a range.** Type something like `John 1:1` or `Ps 23:1-6` and press Enter. A range stays within one chapter, and one that is too long to read on a single slide is refused.
 2. **Select a slide** in the list to preview it. This never changes what the audience sees.
 3. **Click Go live.** The popup opens the first time. Drag it to your second screen and press F11 for fullscreen.
 4. **Use Blackout** to cut to black. The slide's **LIVE** marker changes to **HIDDEN**. Click it again to return, or go live with another slide.
@@ -114,7 +115,6 @@ To add a version, make sure its license allows it, then:
 
 ## Roadmap
 
-- **Verse ranges**: `John 1:1-5`
 - **Arrow keys** to step through the deck live
 - **Drag-to-reorder** deck
 - **Themes**: fonts, background images, color presets

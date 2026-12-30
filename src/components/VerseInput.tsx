@@ -24,7 +24,7 @@ export default function VerseInput({
         <input
           className="flex-1 border rounded px-3 py-2"
           aria-label="Verse"
-          placeholder="e.g., John 1:1 or Ps 23:4"
+          placeholder="e.g., John 1:1 or Ps 23:1-6"
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
