@@ -116,6 +116,31 @@ describe('stepping', () => {
   })
 })
 
+describe('moving a slide', () => {
+  const deck = run(add('1'), add('2'), add('3'), { type: 'select', id: '1' }, { type: 'goLive' })
+  const move = (id: string, to: number) => reducer(deck, { type: 'move', id, to })
+
+  test.each([
+    ['down', '1', 2, ['2', '3', '1']],
+    ['up', '3', 0, ['3', '1', '2']],
+    ['one place', '2', 2, ['1', '3', '2']],
+    ['to where it already is', '2', 1, ['1', '2', '3']],
+    ['past the end', '3', 3, ['1', '2', '3']],
+    ['before the start', '1', -1, ['1', '2', '3']],
+    ['that is not in the deck', '9', 0, ['1', '2', '3']],
+  ])('%s', (_, id, to, order) => {
+    expect(move(id, to).slides.map((s) => s.id)).toEqual(order)
+  })
+
+  test('changes neither what is live nor what is selected', () => {
+    expect(move('1', 2)).toMatchObject({ live: slide('1'), selectedId: '1' })
+  })
+
+  test('changes which slide comes next', () => {
+    expect(reducer(move('3', 1), { type: 'step', by: 1 }).live).toEqual(slide('3'))
+  })
+})
+
 test('changing one setting keeps the others', () => {
   const state = run({ type: 'settings', patch: { maxFontPx: 120 } })
   expect(state.settings).toEqual({ ...initialState.settings, maxFontPx: 120 })

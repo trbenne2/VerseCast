@@ -15,6 +15,7 @@ Built with **Vite + React + TypeScript + Tailwind** and includes a **dual-screen
 - **True preview**: the preview and the popup break lines in the same places at any window size.
 - **Text that fits**: long verses shrink to stay inside the margins.
 - **Arrow keys and clickers**: step through the deck live, from either window.
+- **Reorder the deck**: drag slides into place, or move them with the keyboard.
 - **Blackout**: cut to black and back without losing your place.
 - **Survives reloads**: the deck, live verse and settings are saved in the browser.
 
@@ -67,7 +68,7 @@ Open the local URL Vite prints (usually [http://localhost:5173](http://localhost
 ## Usage
 
 1. **Add a verse or a range.** Type something like `John 1:1` or `Ps 23:1-6` and press Enter. A range stays within one chapter, and one that is too long to read on a single slide is refused.
-2. **Select a slide** in the list to preview it. This never changes what the audience sees.
+2. **Select a slide** in the list to preview it. This never changes what the audience sees. Drag a slide to move it in the deck, or select its ↕ button and press ↑ or ↓.
 3. **Click Go live.** The popup opens the first time. Drag it to your second screen and press F11 for fullscreen.
 4. **Press → or ←** to put the next or previous slide live. Page Down and Page Up work too, which is what most clickers send. The keys work in both windows, except while you are typing a verse.
 5. **Use Blackout** to cut to black. The slide's **LIVE** marker changes to **HIDDEN**. Click it again to return, or go live with another slide.
@@ -119,5 +120,4 @@ To add a version, make sure its license allows it, then:
 
 ## Roadmap
 
-- **Drag-to-reorder** deck
 - **Themes**: fonts, background images, color presets
