@@ -1,17 +1,42 @@
 import { useState } from 'react'
 
-export default function VerseInput({ onAdd }: { onAdd: (value: string) => void }) {
+export default function VerseInput({
+  ready,
+  onAdd,
+}: {
+  ready: boolean
+  /** Returns what went wrong, or null if the verse was added. */
+  onAdd: (value: string) => string | null
+}) {
   const [value, setValue] = useState('')
+  const [problem, setProblem] = useState<string | null>(null)
+
   return (
-    <div className="flex gap-2">
-      <input
-        className="flex-1 border rounded px-3 py-2"
-        placeholder="e.g., John 1:1 or Ps 23:4"
-        value={value}
-        onChange={e => setValue(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter') { onAdd(value); setValue('') } }}
-      />
-      <button className="border rounded px-3 py-2" onClick={() => { onAdd(value); setValue('') }}>Add</button>
-    </div>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        const problem = onAdd(value)
+        setProblem(problem)
+        if (!problem) setValue('')
+      }}
+    >
+      <div className="flex gap-2">
+        <input
+          className="flex-1 border rounded px-3 py-2"
+          aria-label="Verse"
+          placeholder="e.g., John 1:1 or Ps 23:4"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        <button className="border rounded px-3 py-2 disabled:opacity-40" disabled={!ready}>
+          Add
+        </button>
+      </div>
+      {problem && (
+        <p role="alert" className="mt-1 text-sm text-red-700">
+          {problem}
+        </p>
+      )}
+    </form>
   )
 }

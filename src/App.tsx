@@ -1,17 +1,16 @@
-import { useEffect, useReducer } from 'react'
+import { useCallback, useEffect, useReducer } from 'react'
 import VerseInput from './components/VerseInput'
 import SlideList from './components/SlideList'
 import SlideView from './components/SlideView'
 import { parseReference } from './bible/parseReference'
-import { lookupVerse } from './bible/lookupVerse'
-import { LocalBibleSource } from './bible/sources/LocalBibleSource'
-import sample from './data/kjv-sample.json'
+import { lookupVerse, type BibleSource } from './bible/lookupVerse'
+import { VERSIONS } from './bible/versions'
+import { useVersion } from './hooks/useVersion'
 import { parseState, reducer, selectedSlide, type Settings } from './state'
 import { publish } from './utils/presenterBus'
 import { openPresenterPopup } from './utils/openPresenterPopup'
 
 const STORAGE_KEY = 'versecast:v1'
-const source = new LocalBibleSource(sample)
 
 export default function App() {
   const [state, dispatch] = useReducer(reducer, null, () =>
@@ -19,6 +18,12 @@ export default function App() {
   )
   const { slides, selectedId, live, blackout, settings } = state
   const selected = selectedSlide(state)
+
+  const switchVersion = useCallback(
+    (version: string, source: BibleSource) => dispatch({ type: 'switchVersion', version, source }),
+    []
+  )
+  const bible = useVersion(state.version, switchVersion)
 
   useEffect(() => {
     try {
@@ -32,19 +37,17 @@ export default function App() {
 
   const updateSettings = (patch: Partial<Settings>) => dispatch({ type: 'settings', patch })
 
-  function addVerse(input: string) {
+  function addVerse(input: string): string | null {
     const ref = parseReference(input)
-    if (!ref) return alert('Enter a verse like: John 1:1')
-    const text = lookupVerse(source, ref)
-    if (!text) return alert('Verse not in sample')
+    if (!ref) return 'Type a verse like John 3:16.'
 
-    const slide = {
-      id: crypto.randomUUID(),
-      ref: `${ref.book} ${ref.chapter}:${ref.verse}`,
-      text,
-      version: 'KJV',
-    }
+    const name = `${ref.book} ${ref.chapter}:${ref.verse}`
+    const text = bible.source && lookupVerse(bible.source, ref)
+    if (!text) return `${name} is not in the ${bible.version}.`
+
+    const slide = { id: crypto.randomUUID(), ref: name, text, version: bible.version }
     dispatch({ type: 'add', slide })
+    return null
   }
 
   function goLive() {
@@ -112,13 +115,38 @@ export default function App() {
         </button>
       </div>
 
-      <VerseInput onAdd={addVerse} />
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <label className="flex items-center gap-2">
+          Version
+          <select
+            className="border rounded px-3 py-2"
+            value={bible.version}
+            onChange={(e) => bible.pick(e.target.value)}
+          >
+            {Object.entries(VERSIONS).map(([id, name]) => (
+              <option key={id} value={id}>
+                {name} ({id})
+              </option>
+            ))}
+          </select>
+        </label>
+        {bible.failed && (
+          <p role="alert" className="text-red-700">
+            Could not load the {bible.version}.{' '}
+            <button className="underline" onClick={() => bible.pick(bible.version)}>
+              Try again
+            </button>
+          </p>
+        )}
+      </div>
+
+      <VerseInput ready={bible.source !== null} onAdd={addVerse} />
 
       <div className="grid md:grid-cols-2 gap-4 items-start">
         <SlideList
           slides={slides}
           selectedId={selectedId}
-          liveId={live?.id}
+          live={live}
           blackout={blackout}
           onSelect={(id) => dispatch({ type: 'select', id })}
           onDelete={(id) => dispatch({ type: 'remove', id })}

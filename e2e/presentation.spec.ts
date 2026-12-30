@@ -213,3 +213,74 @@ test('blackout hides the verse, survives reloads and lifts on go live', async ({
   await expect(slide(popup)).toContainText('John 1:1')
   await expect(blackout).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('switching version changes the deck but not the audience screen', async ({ page }) => {
+  await add(page, 'Acts 8:37')
+  await add(page, 'John 3:16')
+  const popup = await goLiveInNewPopup(page)
+  await expect(slide(popup)).toContainText('his only begotten Son')
+
+  await page.getByLabel('Version').selectOption('BSB')
+  await expect(slide(page)).toContainText('His one and only Son')
+  await expect(slide(page)).toContainText('John 3:16 · BSB')
+  await expect(slide(popup)).toContainText('his only begotten Son')
+
+  const [acts, john] = await page.getByRole('listitem').all()
+  await expect(john).toContainText('LIVE KJV') // The audience still sees the old version.
+  await expect(acts).toContainText('Acts 8:37 KJV') // BSB leaves this verse out.
+
+  await button(page, 'Go live').click()
+  await expect(slide(popup)).toContainText('John 3:16 · BSB')
+  await expect(john).not.toContainText('LIVE KJV')
+
+  await page.reload()
+  await expect(page.getByLabel('Version')).toHaveValue('BSB')
+  await add(page, 'Jude 1:3')
+  await expect(slide(page)).toContainText('Jude 1:3 · BSB')
+})
+
+test('a verse that cannot be added is explained and stays in the box', async ({ page }) => {
+  const box = page.getByPlaceholder('John 1:1')
+  const problem = page.getByRole('alert')
+
+  await add(page, 'John 3:99')
+  await expect(problem).toHaveText('John 3:99 is not in the KJV.')
+  await expect(box).toHaveValue('John 3:99')
+
+  await add(page, 'Hezekiah 3:16')
+  await expect(problem).toHaveText('Type a verse like John 3:16.')
+
+  await box.fill('John 3:16')
+  await box.press('Enter')
+  await expect(problem).toHaveCount(0)
+  await expect(box).toHaveValue('')
+  await expect(page.getByRole('listitem')).toHaveCount(1)
+})
+
+test('a version that fails to load can be retried', async ({ page }) => {
+  await add(page, 'John 3:16')
+  await page.route('**/bibles/bsb.json', (route) => route.abort())
+  await page.getByLabel('Version').selectOption('BSB')
+  await expect(page.getByRole('alert')).toContainText('Could not load the BSB.')
+  await expect(button(page, 'Add')).toBeDisabled()
+  await expect(slide(page)).toContainText('John 3:16 · KJV')
+
+  await page.unroute('**/bibles/bsb.json')
+  await button(page, 'Try again').click()
+  await expect(slide(page)).toContainText('John 3:16 · BSB')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('a slow download does not override a later choice', async ({ page }) => {
+  await add(page, 'John 3:16')
+  const slow = page.waitForResponse('**/bibles/bsb.json')
+  await page.route('**/bibles/bsb.json', async (route) => {
+    await new Promise((done) => setTimeout(done, 300))
+    await route.continue()
+  })
+  await page.getByLabel('Version').selectOption('BSB')
+  await page.getByLabel('Version').selectOption('KJV')
+  await (await slow).finished()
+  await page.waitForTimeout(300) // Long enough for a late switch to show up.
+  await expect(slide(page)).toContainText('John 3:16 · KJV')
+})

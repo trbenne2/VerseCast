@@ -3,14 +3,14 @@ import type { Slide } from '../state'
 export default function SlideList({
   slides,
   selectedId,
-  liveId,
+  live,
   blackout,
   onSelect,
   onDelete,
 }: {
   slides: Slide[]
   selectedId: string | null
-  liveId: string | undefined
+  live: Slide | null
   blackout: boolean
   onSelect: (id: string) => void
   onDelete: (id: string) => void
@@ -29,14 +29,18 @@ export default function SlideList({
             aria-pressed={s.id === selectedId}
             onClick={() => onSelect(s.id)}
           >
-            <span className="block font-medium">{s.ref}</span>
+            <span className="block font-medium">
+              {s.ref} <span className="text-xs font-normal opacity-60">{s.version}</span>
+            </span>
             <span className="block text-sm opacity-80 truncate">{s.text}</span>
           </button>
-          {s.id === liveId && (
+          {s.id === live?.id && (
             <span
               className={`rounded px-2 py-0.5 text-xs font-bold text-white ${blackout ? 'bg-zinc-600' : 'bg-red-600'}`}
             >
               {blackout ? 'HIDDEN' : 'LIVE'}
+              {/* After switching version, the audience still sees the old one. */}
+              {live.version !== s.version && ` ${live.version}`}
             </span>
           )}
           <span className="text-xs opacity-60">#{i + 1}</span>

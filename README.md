@@ -7,6 +7,7 @@ Built with **Vite + React + TypeScript + Tailwind** and includes a **dual-screen
 
 ## Features
 
+- **The whole Bible, offline**: King James (KJV) and Berean Standard (BSB). Switch any time without changing what the audience sees.
 - **Verse input**: type `Book Chapter:Verse` (e.g., `John 3:16`, `Ps 23:4`, `1 Sam 3:4`) and add it to your deck.
 - **Selected and live are separate**: line up the next verse while the current one stays on screen.
 - **Popup presenter (dual-screen)**: a second window for your recording screen that updates instantly.
@@ -34,13 +35,15 @@ src/
 │  ├─ parseReference.ts       # "Book C:V" -> {book, chapter, verse}
 │  ├─ normalizeBook.ts        # Book names and short names (Jn -> John)
 │  ├─ aliases.ts              # Short names
+│  ├─ versions.ts             # List of Bible versions, and loading them
 │  ├─ lookupVerse.ts          # Looks up a verse in a source
 │  └─ sources/                # Local JSON source, plus a sketch of an API source
-├─ data/kjv-sample.json       # Tiny KJV sample (public domain)
+├─ hooks/useVersion.ts        # Loads the chosen version for the controller
 └─ utils/
    ├─ presenterBus.ts         # Controller to popup messages
    ├─ openPresenterPopup.ts   # Opens or finds the popup window
    └─ fitFontSize.ts          # Finds the largest font that fits
+public/bibles/                # One file per Bible version
 e2e/                          # Browser tests
 ```
 
@@ -63,7 +66,8 @@ Open the local URL Vite prints (usually [http://localhost:5173](http://localhost
 2. **Select a slide** in the list to preview it. This never changes what the audience sees.
 3. **Click Go live.** The popup opens the first time. Drag it to your second screen and press F11 for fullscreen.
 4. **Use Blackout** to cut to black. The slide's **LIVE** marker changes to **HIDDEN**. Click it again to return, or go live with another slide.
-5. **Adjust the look** with Dark/Light, Max font, Padding and Show ref. Changes appear on the live slide immediately.
+5. **Switch version** with the dropdown. The deck changes right away; the live slide changes when you go live. A verse the new version leaves out stays as it was.
+6. **Adjust the look** with Dark/Light, Max font, Padding and Show ref. Changes appear on the live slide immediately.
 
 If nothing opens, allow popups for the site.
 
@@ -88,15 +92,29 @@ Browser tests use `/usr/bin/chromium`. Set `CHROMIUM_PATH` to use another one. S
 - `index.html` and `presenter.html` are separate pages. Both must be listed in `vite.config.ts` or the build leaves one out.
 - The popup must **not** use `noopener`. It would hide the window from the controller, and every Go live would open another one.
 
-To add more verses, extend `src/data/kjv-sample.json` or point `LocalBibleSource` at a bigger file of the same shape.
+---
+
+## Bible versions
+
+| Version | Source                                                                                                                           |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| KJV     | [farskipper/kjv](https://github.com/farskipper/kjv), checked against [eBible.org](https://ebible.org/details.php?id=eng-kjv2006) |
+| BSB     | [Berean Bible](https://berean.bible/downloads.htm), 3rd printing                                                                 |
+
+Both are in the public domain. Psalm titles, paragraph marks and the brackets around added words are removed.
+
+To add a version, make sure its license allows it, then:
+
+1. Add `public/bibles/<id>.json`, with the id in lower case, shaped like `{"John":{"3":{"16":"For God so loved..."}}}`. Use the same 66 book names as `kjv.json`.
+2. Add one line to `VERSIONS` in `src/bible/versions.ts`.
+
+`npm test` checks every file in that folder.
 
 ---
 
 ## Roadmap
 
-- **Full KJV text**
 - **Verse ranges**: `John 1:1-5`
 - **Arrow keys** to step through the deck live
 - **Drag-to-reorder** deck
 - **Themes**: fonts, background images, color presets
-- **More translations**
