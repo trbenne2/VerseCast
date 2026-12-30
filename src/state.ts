@@ -2,7 +2,15 @@ import { lookupVerse, type BibleSource } from './bible/lookupVerse'
 import { parseReference } from './bible/parseReference'
 
 export type Slide = { id: string; ref: string; text: string; version: string }
-export type Settings = { dark: boolean; maxFontPx: number; padded: boolean; showRef: boolean }
+export type Settings = {
+  background: string
+  textColor: string
+  /** A key of `FONTS`. */
+  font: string
+  maxFontPx: number
+  padded: boolean
+  showRef: boolean
+}
 
 /** One slide forward or back. */
 export type Step = 1 | -1
@@ -37,7 +45,14 @@ export const initialState: State = {
   live: null,
   blackout: false,
   version: 'KJV',
-  settings: { dark: false, maxFontPx: 96, padded: true, showRef: true },
+  settings: {
+    background: '#ffffff',
+    textColor: '#111111',
+    font: 'Sans serif',
+    maxFontPx: 96,
+    padded: true,
+    showRef: true,
+  },
 }
 
 export function selectedSlide(state: State): Slide | null {
@@ -106,10 +121,13 @@ export function parseState(json: string | null): State {
   try {
     const saved = JSON.parse(json ?? '')
     if (!Array.isArray(saved.slides)) return initialState
+    // Older saves had a dark switch instead of colors.
+    const { dark, ...settings } = saved.settings ?? {}
+    const darkColors = dark && { background: '#0a0a0a', textColor: '#fafafa' }
     return {
       ...initialState,
       ...saved,
-      settings: { ...initialState.settings, ...saved.settings },
+      settings: { ...initialState.settings, ...darkColors, ...settings },
     }
   } catch {
     return initialState
