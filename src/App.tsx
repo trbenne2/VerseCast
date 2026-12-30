@@ -166,6 +166,7 @@ export default function App() {
             blackout={blackout}
             onSelect={(id) => dispatch({ type: 'select', id })}
             onDelete={(id) => dispatch({ type: 'remove', id })}
+            onMove={(id, to) => dispatch({ type: 'move', id, to })}
           />
           {slides.length > 1 && (
             <p className="text-xs opacity-60">Press ← or → to change the live slide.</p>

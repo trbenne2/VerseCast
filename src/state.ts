@@ -24,6 +24,7 @@ export type Action =
   | { type: 'add'; slide: Slide }
   | { type: 'select'; id: string }
   | { type: 'remove'; id: string }
+  | { type: 'move'; id: string; to: number }
   | { type: 'goLive' }
   | { type: 'step'; by: Step }
   | { type: 'toggleBlackout' }
@@ -66,6 +67,13 @@ export function reducer(state: State, action: Action): State {
       if (state.selectedId !== action.id) return { ...state, slides }
       const neighbour = slides[index] ?? slides[index - 1]
       return { ...state, slides, selectedId: neighbour?.id ?? null }
+    }
+    case 'move': {
+      const slide = state.slides.find((s) => s.id === action.id)
+      if (!slide || !state.slides[action.to]) return state
+      const slides = state.slides.filter((s) => s !== slide)
+      slides.splice(action.to, 0, slide)
+      return { ...state, slides }
     }
     case 'goLive': {
       const live = selectedSlide(state)

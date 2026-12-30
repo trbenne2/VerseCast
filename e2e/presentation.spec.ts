@@ -399,3 +399,47 @@ test.describe('arrow keys', () => {
     await expect(page.getByRole('listitem').filter({ hasText: 'LIVE' })).toContainText('John 1:2')
   })
 })
+
+test.describe('reordering the deck', () => {
+  const order = (page: Page, ...refs: string[]) =>
+    expect(page.getByRole('listitem')).toContainText(refs)
+
+  test.beforeEach(async ({ page }) => {
+    for (const ref of ['John 1:1', 'John 1:2', 'John 1:3']) await add(page, ref)
+  })
+
+  for (const grab of ['Move John 1:1', 'John 1:1 KJV']) {
+    test(`by dragging "${grab}"`, async ({ page }) => {
+      await page.getByRole('button', { name: /^John 1:1/ }).click()
+      const popup = await goLiveInNewPopup(page)
+
+      await page.getByRole('button', { name: grab }).hover()
+      await page.mouse.down()
+      const last = (await page.getByRole('listitem').last().boundingBox())!
+      await page.mouse.move(last.x + 100, last.y + last.height / 2, { steps: 15 })
+      await order(page, 'John 1:2', 'John 1:3', 'John 1:1') // Already in place before letting go.
+      await page.mouse.up()
+      await order(page, 'John 1:2', 'John 1:3', 'John 1:1')
+
+      await expect(slide(popup)).toContainText('John 1:1 ·')
+      await page.keyboard.press('ArrowLeft')
+      await expect(slide(popup)).toContainText('John 1:3 ·')
+
+      await page.reload()
+      await order(page, 'John 1:2', 'John 1:3', 'John 1:1')
+    })
+  }
+
+  test('with the keyboard', async ({ page }) => {
+    const handle = page.getByRole('button', { name: 'Move John 1:1' })
+    await handle.focus()
+    await page.keyboard.press('ArrowDown')
+    await order(page, 'John 1:2', 'John 1:1', 'John 1:3')
+    await expect(handle).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown') // Already last.
+    await order(page, 'John 1:2', 'John 1:3', 'John 1:1')
+    await page.keyboard.press('ArrowUp')
+    await order(page, 'John 1:2', 'John 1:1', 'John 1:3')
+  })
+})
