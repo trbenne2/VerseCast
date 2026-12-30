@@ -119,6 +119,7 @@ export default function App() {
           slides={slides}
           selectedId={selectedId}
           liveId={live?.id}
+          blackout={blackout}
           onSelect={(id) => dispatch({ type: 'select', id })}
           onDelete={(id) => dispatch({ type: 'remove', id })}
         />

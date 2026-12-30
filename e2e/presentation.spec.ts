@@ -171,6 +171,21 @@ test('a blocked popup is reported and nothing goes live', async ({ page }) => {
   await expect(page.getByText('LIVE', { exact: true })).toHaveCount(0)
 })
 
+test('the live marker says when the audience cannot see the slide', async ({ page }) => {
+  await add(page, 'John 3:16')
+  await goLiveInNewPopup(page)
+  const item = page.getByRole('listitem')
+  await expect(item).toContainText('LIVE')
+
+  await button(page, 'Blackout').click()
+  await expect(item).toContainText('HIDDEN')
+  await expect(item).not.toContainText('LIVE')
+
+  await button(page, 'Blackout').click()
+  await expect(item).toContainText('LIVE')
+  await expect(item).not.toContainText('HIDDEN')
+})
+
 test('blackout hides the verse, survives reloads and lifts on go live', async ({ page }) => {
   await add(page, 'John 3:16')
   const popup = await goLiveInNewPopup(page)

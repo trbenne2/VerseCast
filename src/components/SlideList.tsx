@@ -4,12 +4,14 @@ export default function SlideList({
   slides,
   selectedId,
   liveId,
+  blackout,
   onSelect,
   onDelete,
 }: {
   slides: Slide[]
   selectedId: string | null
   liveId: string | undefined
+  blackout: boolean
   onSelect: (id: string) => void
   onDelete: (id: string) => void
 }) {
@@ -31,8 +33,10 @@ export default function SlideList({
             <span className="block text-sm opacity-80 truncate">{s.text}</span>
           </button>
           {s.id === liveId && (
-            <span className="rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
-              LIVE
+            <span
+              className={`rounded px-2 py-0.5 text-xs font-bold text-white ${blackout ? 'bg-zinc-600' : 'bg-red-600'}`}
+            >
+              {blackout ? 'HIDDEN' : 'LIVE'}
             </span>
           )}
           <span className="text-xs opacity-60">#{i + 1}</span>

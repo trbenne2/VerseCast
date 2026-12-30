@@ -62,7 +62,7 @@ Open the local URL Vite prints (usually [http://localhost:5173](http://localhost
 1. **Add a verse.** Type something like `John 1:1` or `Ps 23:4` and press Enter.
 2. **Select a slide** in the list to preview it. This never changes what the audience sees.
 3. **Click Go live.** The popup opens the first time. Drag it to your second screen and press F11 for fullscreen.
-4. **Use Blackout** to cut to black. Click it again to return, or go live with another slide.
+4. **Use Blackout** to cut to black. The slide's **LIVE** marker changes to **HIDDEN**. Click it again to return, or go live with another slide.
 5. **Adjust the look** with Dark/Light, Max font, Padding and Show ref. Changes appear on the live slide immediately.
 
 If nothing opens, allow popups for the site.
