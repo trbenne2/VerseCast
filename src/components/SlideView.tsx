@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { FONTS } from '../fonts'
+import '../fonts.css'
 import type { Settings, Slide } from '../state'
 import { fitFontSize } from '../utils/fitFontSize'
 
@@ -22,7 +23,13 @@ export default function SlideView({ slide, settings }: { slide: Slide; settings:
         content.scrollHeight <= content.clientHeight && content.scrollWidth <= content.clientWidth
       )
     }
-    content.style.fontSize = `${fitFontSize(maxFontPx, MIN_FONT_PX, fits)}px`
+    const fit = () => {
+      content.style.fontSize = `${fitFontSize(maxFontPx, MIN_FONT_PX, fits)}px`
+    }
+    fit()
+    // A font that is still loading takes up different room once it arrives.
+    document.fonts.addEventListener('loadingdone', fit)
+    return () => document.fonts.removeEventListener('loadingdone', fit)
   }, [slide, font, maxFontPx, padded, showRef])
 
   return (

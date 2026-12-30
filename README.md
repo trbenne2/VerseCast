@@ -15,7 +15,7 @@ Built with **Vite + React + TypeScript + Tailwind** and includes a **dual-screen
 - **True preview**: the preview and the popup break lines in the same places at any window size.
 - **Text that fits**: long verses shrink to stay inside the margins.
 - **Arrow keys and clickers**: step through the deck live, from either window.
-- **Your colors and font**: pick the background, the text color and one of three fonts.
+- **Your colors and font**: pick the background, the text color and one of nine fonts.
 - **Reorder the deck**: drag slides into place, or move them with the keyboard.
 - **Blackout**: cut to black and back without losing your place.
 - **Survives reloads**: the deck, live verse and settings are saved in the browser.
@@ -31,7 +31,7 @@ src/
 ├─ main.tsx                   # Entry for index.html
 ├─ presenter-main.tsx         # Entry for presenter.html
 ├─ state.ts                   # All app state: reducer, defaults, loading a save
-├─ fonts.ts                   # Fonts to choose from
+├─ fonts.ts, fonts.css        # Fonts to choose from
 ├─ components/
 │  ├─ VerseInput.tsx          # "John 1:1" input + Add
 │  ├─ SlideList.tsx           # Deck: select, delete, LIVE marker
@@ -51,6 +51,7 @@ src/
    ├─ openPresenterPopup.ts   # Opens or finds the popup window
    └─ fitFontSize.ts          # Finds the largest font that fits
 public/bibles/                # One file per Bible version
+public/fonts/                 # Font files and their license
 e2e/                          # Browser tests
 ```
 
@@ -117,3 +118,14 @@ To add a version, make sure its license allows it, then:
 2. Add one line to `VERSIONS` in `src/bible/versions.ts`.
 
 `npm test` checks every file in that folder.
+
+---
+
+## Fonts
+
+Atkinson Hyperlegible, EB Garamond, Montserrat, Nunito, Oswald and Source Serif are included, so they work offline and look the same on every computer. They come from [Google Fonts](https://fonts.google.com) under the SIL Open Font License, which is in `public/fonts/OFL.txt`. Sans serif, Serif and Monospace use whatever the computer has.
+
+To add a font, make sure its license allows it, then:
+
+1. Add the weight 600 `.woff2` file to `public/fonts`, and its copyright line to `OFL.txt`.
+2. Add it to `src/fonts.css` and `src/fonts.ts`.

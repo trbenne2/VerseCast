@@ -470,24 +470,51 @@ test.describe('the look of a slide', () => {
     await expect(page.getByLabel('Text color')).toHaveValue('#000080')
   })
 
+  /** Waits for font files that are still loading, then checks the margins. */
+  async function expectToFit(screen: Page) {
+    await screen.evaluate(() => document.fonts.ready.then(() => undefined))
+    const { top, bottom } = await measure(screen)
+    expect(top).toBeGreaterThanOrEqual(MARGIN)
+    expect(bottom).toBeGreaterThanOrEqual(MARGIN)
+  }
+
   test('every font looks different, and text still fits', async ({ page }) => {
     await add(page, 'Ps 23:1-6')
     const popup = await goLiveInNewPopup(page)
     const font = page.getByLabel(/^Font/)
-    const sizes = new Set<string>()
+    const names = await font.getByRole('option').allTextContents()
+    const widths = new Set<number>()
 
-    for (const name of ['Sans serif', 'Serif', 'Monospace']) {
+    for (const name of names) {
       await font.selectOption(name)
       const { fontFamily } = await look(page)
       await expect.poll(async () => (await look(popup)).fontFamily).toBe(fontFamily)
-      const { fontSize, top, bottom } = await measure(popup)
-      expect(top).toBeGreaterThanOrEqual(MARGIN)
-      expect(bottom).toBeGreaterThanOrEqual(MARGIN)
-      sizes.add(fontSize) // Each font takes up a different amount of room.
+      await expectToFit(popup)
+      // A font that is missing or misspelled would be as wide as the one shown in its place.
+      const width = await popup.evaluate((family) => {
+        const context = document.createElement('canvas').getContext('2d')!
+        context.font = `600 100px ${family}`
+        return context.measureText('For God so loved the world').width
+      }, fontFamily)
+      widths.add(width)
     }
-    expect(sizes.size).toBe(3)
+    expect(names).toHaveLength(9)
+    expect(widths.size).toBe(9)
 
     await page.reload()
-    await expect(font).toHaveValue('Monospace')
+    await expect(font).toHaveValue(names[8])
+  })
+
+  test('text is fitted again when a font arrives late', async ({ page }) => {
+    await page.context().route('**/fonts/*.woff2', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      await route.continue()
+    })
+    await add(page, 'Ps 23:1-6')
+    const popup = await goLiveInNewPopup(page)
+    await page.getByLabel(/^Font/).selectOption('Montserrat') // Wider than the font it replaces.
+    await expect.poll(async () => (await look(popup)).fontFamily).toContain('Montserrat')
+    await expectToFit(popup)
+    await expectToFit(page)
   })
 })
