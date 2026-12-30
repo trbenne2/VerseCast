@@ -215,7 +215,7 @@ test('blackout hides the verse, survives reloads and lifts on go live', async ({
   await expect(blackout).toHaveAttribute('aria-pressed', 'false')
 })
 
-test('switching version changes the deck but not the audience screen', async ({ page }) => {
+test('switching version changes the deck and the audience screen', async ({ page }) => {
   await add(page, 'Acts 8:37')
   await add(page, 'John 3:16')
   const popup = await goLiveInNewPopup(page)
@@ -224,15 +224,18 @@ test('switching version changes the deck but not the audience screen', async ({ 
   await page.getByLabel('Version').selectOption('BSB')
   await expect(slide(page)).toContainText('His one and only Son')
   await expect(slide(page)).toContainText('John 3:16 · BSB')
-  await expect(slide(popup)).toContainText('his only begotten Son')
-
-  const [acts, john] = await page.getByRole('listitem').all()
-  await expect(john).toContainText('LIVE KJV') // The audience still sees the old version.
-  await expect(acts).toContainText('Acts 8:37 KJV') // BSB leaves this verse out.
-
-  await button(page, 'Go live').click()
+  await expect(slide(popup)).toContainText('His one and only Son')
   await expect(slide(popup)).toContainText('John 3:16 · BSB')
-  await expect(john).not.toContainText('LIVE KJV')
+
+  // BSB leaves this verse out, so it stays in the KJV, on screen as well.
+  await expect(page.getByRole('listitem').first()).toContainText('Acts 8:37 KJV')
+  await page.keyboard.press('ArrowLeft')
+  await expect(slide(popup)).toContainText('Acts 8:37 · KJV')
+  await page.getByLabel('Version').selectOption('KJV')
+  await expect(page.getByRole('listitem').last()).toContainText('John 3:16 KJV')
+  await page.getByLabel('Version').selectOption('BSB')
+  await expect(page.getByRole('listitem').last()).toContainText('John 3:16 BSB')
+  await expect(slide(popup)).toContainText('Acts 8:37 · KJV')
 
   await page.reload()
   await expect(page.getByLabel('Version')).toHaveValue('BSB')

@@ -137,8 +137,26 @@ describe('switching version', () => {
     expect(after.slides[1]).toEqual(slide('2'))
   })
 
-  test('never changes what is live', () => {
-    expect(after.live).toEqual(slide('1'))
+  test('changes what is live too', () => {
+    expect(after.live).toEqual(after.slides[0])
+  })
+
+  test('changes a live slide that was deleted from the deck', () => {
+    const deleted = reducer(before, { type: 'remove', id: '1' })
+    const switched = reducer(deleted, { type: 'switchVersion', version: 'BSB', source })
+    expect(switched.live).toEqual(after.live)
+  })
+
+  test('keeps a live verse on screen if the new version does not have it', () => {
+    const live = run(add('2'), { type: 'goLive' })
+    const switched = reducer(live, { type: 'switchVersion', version: 'BSB', source })
+    expect(switched.live).toEqual(slide('2'))
+  })
+
+  test('puts nothing live and does not lift a blackout', () => {
+    const idle = run(add('1'), { type: 'toggleBlackout' })
+    const switched = reducer(idle, { type: 'switchVersion', version: 'BSB', source })
+    expect(switched).toMatchObject({ live: null, blackout: true })
   })
 })
 

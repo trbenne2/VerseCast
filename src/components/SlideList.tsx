@@ -39,8 +39,6 @@ export default function SlideList({
               className={`rounded px-2 py-0.5 text-xs font-bold text-white ${blackout ? 'bg-zinc-600' : 'bg-red-600'}`}
             >
               {blackout ? 'HIDDEN' : 'LIVE'}
-              {/* After switching version, the audience still sees the old one. */}
-              {live.version !== s.version && ` ${live.version}`}
             </span>
           )}
           <span className="text-xs opacity-60">#{i + 1}</span>

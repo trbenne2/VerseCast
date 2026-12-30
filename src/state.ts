@@ -81,7 +81,12 @@ export function reducer(state: State, action: Action): State {
       return { ...state, blackout: !state.blackout }
     case 'switchVersion': {
       const { version, source } = action
-      return { ...state, version, slides: state.slides.map((s) => inVersion(s, version, source)) }
+      return {
+        ...state,
+        version,
+        slides: state.slides.map((s) => inVersion(s, version, source)),
+        live: state.live && inVersion(state.live, version, source),
+      }
     }
     case 'settings':
       return { ...state, settings: { ...state.settings, ...action.patch } }
