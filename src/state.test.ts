@@ -77,6 +77,45 @@ describe('live', () => {
   })
 })
 
+describe('stepping', () => {
+  const next: Action = { type: 'step', by: 1 }
+  const back: Action = { type: 'step', by: -1 }
+  const deck = [add('1'), add('2'), add('3')]
+  const liveOn = (id: string): Action[] => [...deck, { type: 'select', id }, { type: 'goLive' }]
+
+  test.each([
+    ['forward', '1', next, '2'],
+    ['back', '3', back, '2'],
+    ['nowhere past the end', '3', next, '3'],
+    ['nowhere before the start', '1', back, '1'],
+  ])('moves %s', (_, from, step, to) => {
+    const state = run(...liveOn(from), step)
+    expect(state.live).toEqual(slide(to))
+    expect(state.selectedId).toBe(to)
+  })
+
+  test('follows what is live, not what is selected', () => {
+    expect(run(...liveOn('1'), { type: 'select', id: '3' }, next).live).toEqual(slide('2'))
+  })
+
+  test('starts with the selected slide when nothing in the deck is live', () => {
+    expect(run(...deck, { type: 'select', id: '2' }, next).live).toEqual(slide('2'))
+    const deleted = run(...liveOn('1'), { type: 'remove', id: '1' }, next)
+    expect(deleted.live).toEqual(slide('2'))
+  })
+
+  test('lifts a blackout', () => {
+    expect(run(...liveOn('1'), { type: 'toggleBlackout' }, next)).toMatchObject({
+      blackout: false,
+      live: slide('2'),
+    })
+  })
+
+  test('does nothing with an empty deck', () => {
+    expect(run(next)).toEqual(initialState)
+  })
+})
+
 test('changing one setting keeps the others', () => {
   const state = run({ type: 'settings', patch: { maxFontPx: 120 } })
   expect(state.settings).toEqual({ ...initialState.settings, maxFontPx: 120 })

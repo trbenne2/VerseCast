@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { initialState } from '../state'
-import { publish, subscribe, type Presentation } from './presenterBus'
+import { onStep, publish, sendStep, subscribe, type Presentation } from './presenterBus'
 
 const show = (text: string): Presentation => ({
   live: { id: '1', ref: 'John 1:1', text, version: 'KJV' },
@@ -36,4 +36,12 @@ test('a stopped controller no longer answers', async () => {
   cleanups.push(subscribe(onState))
   await vi.waitFor(() => expect(onState).toHaveBeenCalled())
   expect(onState).not.toHaveBeenCalledWith(expect.objectContaining(show('old')))
+})
+
+test('the popup can ask for the next or previous slide', async () => {
+  const step = vi.fn()
+  cleanups.push(onStep(step))
+  sendStep(1)
+  sendStep(-1)
+  await vi.waitFor(() => expect(step.mock.calls).toEqual([[1], [-1]]))
 })

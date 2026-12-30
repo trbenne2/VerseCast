@@ -319,3 +319,80 @@ test('a range that is too long for one slide is refused', async ({ page }) => {
   )
   await expect(page.getByRole('listitem')).toHaveCount(0)
 })
+
+test.describe('arrow keys', () => {
+  test.beforeEach(async ({ page }) => {
+    for (const ref of ['John 1:1', 'John 1:2', 'John 1:3']) await add(page, ref)
+    await page.getByRole('button', { name: /^John 1:1/ }).click()
+  })
+
+  test('put the next or previous slide live', async ({ page }) => {
+    const opened = page.waitForEvent('popup')
+    await page.keyboard.press('ArrowRight') // Nothing is live yet, so this starts the deck.
+    const popup = await opened
+    await expect(slide(popup)).toContainText('John 1:1 ·')
+
+    for (const [key, ref] of [
+      ['ArrowRight', 'John 1:2'],
+      ['PageDown', 'John 1:3'],
+      ['ArrowRight', 'John 1:3'],
+      ['PageUp', 'John 1:2'],
+      ['ArrowLeft', 'John 1:1'],
+    ]) {
+      await page.keyboard.press(key)
+      await expect(slide(popup)).toContainText(`${ref} ·`)
+      await expect(slide(page)).toContainText(`${ref} ·`)
+      await expect(page.getByRole('listitem').filter({ hasText: 'LIVE' })).toContainText(ref)
+    }
+  })
+
+  test('also work in the popup, which has the keyboard after F11', async ({ page }) => {
+    const popup = await goLiveInNewPopup(page)
+    await expect(slide(popup)).toContainText('John 1:1 ·')
+    await popup.keyboard.press('ArrowRight')
+    await expect(slide(popup)).toContainText('John 1:2 ·')
+    await popup.keyboard.press('PageUp')
+    await expect(slide(popup)).toContainText('John 1:1 ·')
+  })
+
+  test('are left alone while typing a verse', async ({ page }) => {
+    const popup = await goLiveInNewPopup(page)
+    const box = page.getByPlaceholder('John 1:1')
+    const live = page.getByRole('listitem').filter({ hasText: 'LIVE' })
+
+    await box.fill('John 3')
+    await box.press('ArrowLeft')
+    await box.press('ArrowRight')
+    await expect(live).toContainText('John 1:1')
+
+    await box.fill('') // An empty box still has focus after adding a verse.
+    await box.press('ArrowRight')
+    await expect(slide(popup)).toContainText('John 1:2 ·')
+  })
+
+  test('do not change the font or version when those have focus', async ({ page }) => {
+    const popup = await goLiveInNewPopup(page)
+    const font = page.getByLabel('Max font')
+    const version = page.getByLabel('Version')
+
+    await font.press('PageDown')
+    await expect(slide(popup)).toContainText('John 1:2 ·')
+    await expect(font).toHaveValue('96')
+    await version.press('ArrowRight')
+    await expect(slide(popup)).toContainText('John 1:3 ·')
+    await expect(version).toHaveValue('KJV')
+
+    await font.press('ArrowUp') // Up and down still work for keyboard users.
+    await expect(font).toHaveValue('98')
+  })
+
+  test('move one slide per press, and ignore shortcuts', async ({ page }) => {
+    const popup = await goLiveInNewPopup(page)
+    await page.keyboard.press('Shift+ArrowRight')
+    await page.keyboard.down('ArrowRight')
+    await page.keyboard.down('ArrowRight') // Held down, so this is a repeat.
+    await page.keyboard.up('ArrowRight')
+    await expect(slide(popup)).toContainText('John 1:2 ·')
+    await expect(page.getByRole('listitem').filter({ hasText: 'LIVE' })).toContainText('John 1:2')
+  })
+})

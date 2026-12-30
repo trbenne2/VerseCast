@@ -5,9 +5,10 @@ import SlideView from './components/SlideView'
 import { formatReference, parseReference } from './bible/parseReference'
 import { lookupVerse, type BibleSource } from './bible/lookupVerse'
 import { VERSIONS } from './bible/versions'
+import { useStepKeys } from './hooks/useStepKeys'
 import { useVersion } from './hooks/useVersion'
 import { parseState, reducer, selectedSlide, type Settings } from './state'
-import { publish } from './utils/presenterBus'
+import { onStep, publish } from './utils/presenterBus'
 import { openPresenterPopup } from './utils/openPresenterPopup'
 
 const STORAGE_KEY = 'versecast:v1'
@@ -53,12 +54,23 @@ export default function App() {
     return null
   }
 
-  function goLive() {
-    if (!openPresenterPopup()) {
-      return alert('The presenter window was blocked. Allow popups for this site and try again.')
+  function showPopup(): boolean {
+    const opened = openPresenterPopup()
+    if (!opened) {
+      alert('The presenter window was blocked. Allow popups for this site and try again.')
     }
-    dispatch({ type: 'goLive' })
+    return opened
   }
+
+  function goLive() {
+    if (showPopup()) dispatch({ type: 'goLive' })
+  }
+
+  useStepKeys((by) => {
+    if (slides.length > 0 && showPopup()) dispatch({ type: 'step', by })
+  })
+  // The popup has the keyboard after F11, so it passes its key presses on.
+  useEffect(() => onStep((by) => dispatch({ type: 'step', by })), [])
 
   return (
     <div className="max-w-6xl mx-auto p-4 space-y-4">
@@ -146,14 +158,19 @@ export default function App() {
       <VerseInput ready={bible.source !== null} onAdd={addVerse} />
 
       <div className="grid md:grid-cols-2 gap-4 items-start">
-        <SlideList
-          slides={slides}
-          selectedId={selectedId}
-          live={live}
-          blackout={blackout}
-          onSelect={(id) => dispatch({ type: 'select', id })}
-          onDelete={(id) => dispatch({ type: 'remove', id })}
-        />
+        <div className="space-y-2">
+          <SlideList
+            slides={slides}
+            selectedId={selectedId}
+            live={live}
+            blackout={blackout}
+            onSelect={(id) => dispatch({ type: 'select', id })}
+            onDelete={(id) => dispatch({ type: 'remove', id })}
+          />
+          {slides.length > 1 && (
+            <p className="text-xs opacity-60">Press ← or → to change the live slide.</p>
+          )}
+        </div>
         {selected ? (
           <div className="aspect-video border rounded-2xl overflow-hidden">
             <SlideView slide={selected} settings={settings} />

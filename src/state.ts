@@ -4,6 +4,9 @@ import { parseReference } from './bible/parseReference'
 export type Slide = { id: string; ref: string; text: string; version: string }
 export type Settings = { dark: boolean; maxFontPx: number; padded: boolean; showRef: boolean }
 
+/** One slide forward or back. */
+export type Step = 1 | -1
+
 export type State = {
   slides: Slide[]
   /** What the operator is looking at. */
@@ -22,6 +25,7 @@ export type Action =
   | { type: 'select'; id: string }
   | { type: 'remove'; id: string }
   | { type: 'goLive' }
+  | { type: 'step'; by: Step }
   | { type: 'toggleBlackout' }
   | { type: 'switchVersion'; version: string; source: BibleSource }
   | { type: 'settings'; patch: Partial<Settings> }
@@ -66,6 +70,12 @@ export function reducer(state: State, action: Action): State {
     case 'goLive': {
       const live = selectedSlide(state)
       return live ? { ...state, live, blackout: false } : state
+    }
+    case 'step': {
+      const index = state.slides.findIndex((s) => s.id === state.live?.id)
+      // If nothing in the deck is live yet, start with the selected slide.
+      const live = index < 0 ? selectedSlide(state) : state.slides[index + action.by]
+      return live ? { ...state, live, selectedId: live.id, blackout: false } : state
     }
     case 'toggleBlackout':
       return { ...state, blackout: !state.blackout }
