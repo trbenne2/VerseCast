@@ -7,12 +7,13 @@ Built with **Vite + React + TypeScript + Tailwind** and includes a **dual-screen
 
 ## Features
 
-- **Verse input** — type `Book Chapter:Verse` (e.g., `John 3:16`, `Ps 23:4`) and add to your deck.
-- **Live preview** — see a preview card as you build your set.
-- **Fullscreen presenter** — an in-app full screen mode.
-- **Popup presenter (dual-screen)** — opens a second window you can place on your recording screen; updates instantly via `BroadcastChannel`.
-- **Look & feel controls** — dark/light theme, font size slider, padding toggle, “show reference” toggle.
-- **Keyboard** — Arrow keys/Space in presenter mode to step through (if using the in-app fullscreen).
+- **Verse input**: type `Book Chapter:Verse` (e.g., `John 3:16`, `Ps 23:4`, `1 Sam 3:4`) and add it to your deck.
+- **Selected and live are separate**: line up the next verse while the current one stays on screen.
+- **Popup presenter (dual-screen)**: a second window for your recording screen that updates instantly.
+- **True preview**: the preview and the popup break lines in the same places at any window size.
+- **Text that fits**: long verses shrink to stay inside the margins.
+- **Blackout**: cut to black and back without losing your place.
+- **Survives reloads**: the deck, live verse and settings are saved in the browser.
 
 ---
 
@@ -20,34 +21,27 @@ Built with **Vite + React + TypeScript + Tailwind** and includes a **dual-screen
 
 ```
 src/
-├─ app/
-│  └─ App.tsx                # Controller (main UI and wiring)
+├─ App.tsx                    # Controller UI and wiring
+├─ PresenterApp.tsx           # Popup UI
+├─ main.tsx                   # Entry for index.html
+├─ presenter-main.tsx         # Entry for presenter.html
+├─ state.ts                   # All app state: reducer, defaults, loading a save
 ├─ components/
-│  ├─ VerseInput.tsx         # “John 1:1” input + Add
-│  ├─ SlideList.tsx          # Deck list + delete (reorder later)
-│  ├─ SlidePreview.tsx       # On-page preview card
-│  └─ Presenter.tsx          # Optional in-app fullscreen presenter
-├─ hooks/
-│  └─ useFullscreen.ts       # Enter/exit Fullscreen API
+│  ├─ VerseInput.tsx          # "John 1:1" input + Add
+│  ├─ SlideList.tsx           # Deck: select, delete, LIVE marker
+│  └─ SlideView.tsx           # Draws a slide (used by the preview and the popup)
 ├─ bible/
-│  ├─ parseReference.ts      # "Book C:V" → {book, chapter, verse}
-│  ├─ normalizeBook.ts       # Alias handling (Jn→John, Ps→Psalm)
-│  ├─ lookupVerse.ts         # Lookup a verse in a source
-│  ├─ aliases.ts             # Book aliases
-│  ├─ types.ts               # Types
-│  └─ sources/
-│     ├─ LocalBibleSource.ts # Local JSON source (KJV sample)
-│     └─ ApiBibleSource.ts   # (future) API source
-├─ data/
-│  └─ kjv-sample.json        # Tiny KJV sample (public domain)
-├─ styles/
-│  └─ index.css              # Tailwind entry
-├─ utils/
-│  ├─ presenterBus.ts        # BroadcastChannel typings/helpers
-│  └─ openPresenterPopup.ts  # Opens the popup window
-├─ presenter-main.tsx        # React entry for popup presenter page
-└─ main.tsx                  # App bootstrap
-presenter.html               # Dedicated page for popup presenter
+│  ├─ parseReference.ts       # "Book C:V" -> {book, chapter, verse}
+│  ├─ normalizeBook.ts        # Book names and short names (Jn -> John)
+│  ├─ aliases.ts              # Short names
+│  ├─ lookupVerse.ts          # Looks up a verse in a source
+│  └─ sources/                # Local JSON source, plus a sketch of an API source
+├─ data/kjv-sample.json       # Tiny KJV sample (public domain)
+└─ utils/
+   ├─ presenterBus.ts         # Controller to popup messages
+   ├─ openPresenterPopup.ts   # Opens or finds the popup window
+   └─ fitFontSize.ts          # Finds the largest font that fits
+e2e/                          # Browser tests
 ```
 
 ---
@@ -55,10 +49,7 @@ presenter.html               # Dedicated page for popup presenter
 ## Getting started
 
 ```bash
-# 1) Install
 npm install
-
-# 2) Start dev server
 npm run dev
 ```
 
@@ -68,62 +59,44 @@ Open the local URL Vite prints (usually [http://localhost:5173](http://localhost
 
 ## Usage
 
-1. **Add a verse**
-   In the input, type something like `John 1:1` or `Ps 23:4` and press Enter / click **Add**.
-2. **Adjust appearance**
-   Use the controls at the top: **Dark/Light**, **Font** slider, **Padding**, **Show ref**.
-3. **Present (single-screen)**
-   Click the in-app **Present** (if you keep the `Presenter` component).
-4. **Present (dual-screen)**
-   Click **Present (Popup)**. A second window opens at `/presenter.html`.
-   - Drag that window to your **recording/livestream screen**.
-   - Use **Blackout** to cut to black during transitions.
-   - Change appearance in the controller; the popup updates live.
+1. **Add a verse.** Type something like `John 1:1` or `Ps 23:4` and press Enter.
+2. **Select a slide** in the list to preview it. This never changes what the audience sees.
+3. **Click Go live.** The popup opens the first time. Drag it to your second screen and press F11 for fullscreen.
+4. **Use Blackout** to cut to black. The slide's **LIVE** marker changes to **HIDDEN**. Click it again to return, or go live with another slide.
+5. **Adjust the look** with Dark/Light, Max font, Padding and Show ref. Changes appear on the live slide immediately.
 
-5. **Switch slides**
-   Select a slide in the list and click **Present (Popup)** again to “cut” that slide to program.
+If nothing opens, allow popups for the site.
 
-> The popup uses a **BroadcastChannel** to receive updates, with a simple handshake + queue to avoid race conditions on first load.
+---
+
+## Testing
+
+```bash
+npm test                          # Unit tests
+npm run test:e2e                  # Browser tests against the production build
+npx playwright test --headed      # Same, but watch it happen
+```
+
+Browser tests use `/usr/bin/chromium`. Set `CHROMIUM_PATH` to use another one. Screenshots are saved in `test-results/`.
 
 ---
 
 ## How it works
 
-### Controller vs Presenter
+- The controller owns all state. It sends the popup a **full snapshot** over a `BroadcastChannel` on every change, and again whenever a popup loads and says `INIT`. That is why reloading either window is safe.
+- Slides are drawn on a fixed **1920x1080 canvas** that an SVG scales to fit the window. Popups that are not 16:9 get black bars.
+- `index.html` and `presenter.html` are separate pages. Both must be listed in `vite.config.ts` or the build leaves one out.
+- The popup must **not** use `noopener`. It would hide the window from the controller, and every Go live would open another one.
 
-- **Controller** (`src/app/App.tsx`):
-  - Manages the deck (slides), appearance options, and buttons.
-  - When you click **Present (Popup)**, it **ensures** the popup exists, then sends a `SET_PROGRAM` message with `{ text, verseRef, version }`.
-  - It also sends **THEME**, **FONT**, **PADDING**, and **SHOW_REF** messages when you change controls.
-
-- **Popup Presenter** (`presenter.html` + `src/presenter-main.tsx`):
-  - A separate Vite page that boots a tiny React app.
-  - Subscribes to the same **BroadcastChannel** (`"scripture-presenter"`).
-  - On startup, immediately posts `{ type: "INIT", ready: true }` so the controller knows it’s ready.
-  - Renders the current state (text, ref, version, appearance), or a **black frame** on blackout.
-
-### Why a dedicated page (not document.write)?
-
-- It’s **more reliable** across browsers and avoids deprecated APIs.
-- Keeps a **same-origin** document with a real JS bundle (no CSP or inline script headaches).
-- Vite supports **multi-page** apps out of the box: `index.html` and `presenter.html` are both entry points.
-
----
-
-## Configuration
-
-- **BroadcastChannel name**: defined in `src/utils/presenterBus.ts`. Make sure it matches in `presenter-main.tsx`.
-- **Popup features**: configured in `src/utils/openPresenterPopup.ts`. We use `noopener` (not `noreferrer`) so the handle isn’t `null`.
-- **Bible source**: currently `LocalBibleSource` with `kjv-sample.json`.
-  - To expand offline: add a full KJV JSON and point the source at it.
-  - To use an API: implement `ApiBibleSource` to satisfy the `BibleSource` interface (you’ll change lookup calls to be async).
+To add more verses, extend `src/data/kjv-sample.json` or point `LocalBibleSource` at a bigger file of the same shape.
 
 ---
 
 ## Roadmap
 
-- **Verse ranges**: `John 1:1–5` -> combine verses.
-- **Drag-to-reorder** deck.
-- **Themes**: serif/sans, background images, color presets, safe-area presets.
-- **Export**: PNG/PDF of the current slide.
-- **Multi-translation**: maintain `textByVersion` on each slide and add “switcher” hotkeys (`1` for KJV, `2` for NIV, etc.).
+- **Full KJV text**
+- **Verse ranges**: `John 1:1-5`
+- **Arrow keys** to step through the deck live
+- **Drag-to-reorder** deck
+- **Themes**: fonts, background images, color presets
+- **More translations**
