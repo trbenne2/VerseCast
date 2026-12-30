@@ -78,6 +78,7 @@ export const ALIASES: Record<string, string> = {
   SOS: 'Song of Solomon',
   Cant: 'Song of Solomon',
   'Song of Solomon': 'Song of Solomon',
+  'Song of Songs': 'Song of Solomon',
   Isa: 'Isaiah',
   Is: 'Isaiah',
   Isaiah: 'Isaiah',
