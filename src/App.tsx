@@ -5,6 +5,7 @@ import SlideView from './components/SlideView'
 import { formatReference, parseReference } from './bible/parseReference'
 import { lookupVerse, type BibleSource } from './bible/lookupVerse'
 import { VERSIONS } from './bible/versions'
+import { FONTS } from './fonts'
 import { useStepKeys } from './hooks/useStepKeys'
 import { useVersion } from './hooks/useVersion'
 import { parseState, reducer, selectedSlide, type Settings } from './state'
@@ -75,13 +76,6 @@ export default function App() {
   return (
     <div className="max-w-6xl mx-auto p-4 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          onClick={() => updateSettings({ dark: !settings.dark })}
-          className="px-3 py-2 rounded border"
-        >
-          {settings.dark ? 'Light' : 'Dark'}
-        </button>
-
         <label className="flex items-center gap-2 text-sm">
           Max font
           <input
@@ -145,6 +139,42 @@ export default function App() {
             ))}
           </select>
         </label>
+        <label className="flex items-center gap-2">
+          Font
+          <select
+            className="border rounded px-3 py-2"
+            value={settings.font}
+            onChange={(e) => updateSettings({ font: e.target.value })}
+          >
+            {Object.keys(FONTS).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          Background
+          <input
+            type="color"
+            value={settings.background}
+            onChange={(e) => updateSettings({ background: e.target.value })}
+          />
+        </label>
+        <label className="flex items-center gap-2">
+          Text color
+          <input
+            type="color"
+            value={settings.textColor}
+            onChange={(e) => updateSettings({ textColor: e.target.value })}
+          />
+        </label>
+        <button
+          onClick={() =>
+            updateSettings({ background: settings.textColor, textColor: settings.background })
+          }
+          className="px-3 py-2 rounded border"
+        >
+          Swap colors
+        </button>
         {bible.failed && (
           <p role="alert" className="text-red-700">
             Could not load the {bible.version}.{' '}

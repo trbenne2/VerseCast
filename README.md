@@ -15,6 +15,7 @@ Built with **Vite + React + TypeScript + Tailwind** and includes a **dual-screen
 - **True preview**: the preview and the popup break lines in the same places at any window size.
 - **Text that fits**: long verses shrink to stay inside the margins.
 - **Arrow keys and clickers**: step through the deck live, from either window.
+- **Your colors and font**: pick the background, the text color and one of nine fonts.
 - **Reorder the deck**: drag slides into place, or move them with the keyboard.
 - **Blackout**: cut to black and back without losing your place.
 - **Survives reloads**: the deck, live verse and settings are saved in the browser.
@@ -30,6 +31,7 @@ src/
 ├─ main.tsx                   # Entry for index.html
 ├─ presenter-main.tsx         # Entry for presenter.html
 ├─ state.ts                   # All app state: reducer, defaults, loading a save
+├─ fonts.ts, fonts.css        # Fonts to choose from
 ├─ components/
 │  ├─ VerseInput.tsx          # "John 1:1" input + Add
 │  ├─ SlideList.tsx           # Deck: select, delete, LIVE marker
@@ -49,6 +51,7 @@ src/
    ├─ openPresenterPopup.ts   # Opens or finds the popup window
    └─ fitFontSize.ts          # Finds the largest font that fits
 public/bibles/                # One file per Bible version
+public/fonts/                 # Font files and their license
 e2e/                          # Browser tests
 ```
 
@@ -73,7 +76,7 @@ Open the local URL Vite prints (usually [http://localhost:5173](http://localhost
 4. **Press → or ←** to put the next or previous slide live. Page Down and Page Up work too, which is what most clickers send. The keys work in both windows, except while you are typing a verse.
 5. **Use Blackout** to cut to black. The slide's **LIVE** marker changes to **HIDDEN**. Click it again to return, or go live with another slide.
 6. **Switch version** with the dropdown. The deck and the live slide both change right away. A verse the new version leaves out stays as it was.
-7. **Adjust the look** with Dark/Light, Max font, Padding and Show ref. Changes appear on the live slide immediately.
+7. **Adjust the look** with Font, Background, Text color, Max font, Padding and Show ref. Swap colors trades the background and text colors, which is a quick way to go from light to dark. Changes appear on the live slide immediately.
 
 If nothing opens, allow popups for the site.
 
@@ -118,6 +121,11 @@ To add a version, make sure its license allows it, then:
 
 ---
 
-## Roadmap
+## Fonts
 
-- **Themes**: fonts, background images, color presets
+Atkinson Hyperlegible, EB Garamond, Montserrat, Nunito, Oswald and Source Serif are included, so they work offline and look the same on every computer. They come from [Google Fonts](https://fonts.google.com) under the SIL Open Font License, which is in `public/fonts/OFL.txt`. Sans serif, Serif and Monospace use whatever the computer has.
+
+To add a font, make sure its license allows it, then:
+
+1. Add the weight 600 `.woff2` file to `public/fonts`, and its copyright line to `OFL.txt`.
+2. Add it to `src/fonts.css` and `src/fonts.ts`.

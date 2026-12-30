@@ -102,8 +102,8 @@ test('editing the deck never changes the audience screen', async ({ page }) => {
   await button(page, 'Delete John 3:16').click()
 
   // Changing a setting proves the popup is still listening before we check it.
-  await button(page, 'Dark').click()
-  await expect(slide(popup)).toHaveCSS('background-color', 'rgb(10, 10, 10)')
+  await button(page, 'Swap colors').click()
+  await expect(slide(popup)).toHaveCSS('background-color', 'rgb(17, 17, 17)')
   await expect(slide(popup)).toContainText('John 3:16')
 })
 
@@ -112,13 +112,13 @@ test('settings apply to the popup and the preview', async ({ page }) => {
   const popup = await goLiveInNewPopup(page)
   await expect(slide(popup)).toHaveCSS('background-color', 'rgb(255, 255, 255)')
 
-  await button(page, 'Dark').click()
+  await button(page, 'Swap colors').click()
   await page.getByLabel('Max font').fill('60')
   await page.getByLabel('Padding').uncheck()
   await page.getByLabel('Show ref').uncheck()
 
   for (const view of [popup, page]) {
-    await expect(slide(view)).toHaveCSS('background-color', 'rgb(10, 10, 10)')
+    await expect(slide(view)).toHaveCSS('background-color', 'rgb(17, 17, 17)')
     await expect(slide(view).getByText('For God so loved')).toHaveCSS('font-size', '60px')
     await expect(slide(view)).toHaveCSS('padding', '36px')
     await expect(slide(view)).not.toContainText('John 3:16')
@@ -441,5 +441,80 @@ test.describe('reordering the deck', () => {
     await order(page, 'John 1:2', 'John 1:3', 'John 1:1')
     await page.keyboard.press('ArrowUp')
     await order(page, 'John 1:2', 'John 1:1', 'John 1:3')
+  })
+})
+
+test.describe('the look of a slide', () => {
+  const look = (page: Page) =>
+    slide(page).evaluate((el) => {
+      const { backgroundColor, color, fontFamily } = getComputedStyle(el)
+      return { backgroundColor, color, fontFamily }
+    })
+  const NAVY = 'rgb(0, 0, 128)'
+  const YELLOW = 'rgb(255, 255, 0)'
+
+  test('colors change on both screens, can be swapped, and are remembered', async ({ page }) => {
+    await add(page, 'John 3:16')
+    const popup = await goLiveInNewPopup(page)
+    await page.getByLabel('Background').fill('#000080')
+    await page.getByLabel('Text color').fill('#ffff00')
+    for (const screen of [page, popup]) {
+      await expect.poll(() => look(screen)).toMatchObject({ backgroundColor: NAVY, color: YELLOW })
+    }
+
+    await button(page, 'Swap colors').click()
+    await expect.poll(() => look(popup)).toMatchObject({ backgroundColor: YELLOW, color: NAVY })
+
+    await page.reload()
+    await expect(page.getByLabel('Background')).toHaveValue('#ffff00')
+    await expect(page.getByLabel('Text color')).toHaveValue('#000080')
+  })
+
+  /** Waits for font files that are still loading, then checks the margins. */
+  async function expectToFit(screen: Page) {
+    await screen.evaluate(() => document.fonts.ready.then(() => undefined))
+    const { top, bottom } = await measure(screen)
+    expect(top).toBeGreaterThanOrEqual(MARGIN)
+    expect(bottom).toBeGreaterThanOrEqual(MARGIN)
+  }
+
+  test('every font looks different, and text still fits', async ({ page }) => {
+    await add(page, 'Ps 23:1-6')
+    const popup = await goLiveInNewPopup(page)
+    const font = page.getByLabel(/^Font/)
+    const names = await font.getByRole('option').allTextContents()
+    const widths = new Set<number>()
+
+    for (const name of names) {
+      await font.selectOption(name)
+      const { fontFamily } = await look(page)
+      await expect.poll(async () => (await look(popup)).fontFamily).toBe(fontFamily)
+      await expectToFit(popup)
+      // A font that is missing or misspelled would be as wide as the one shown in its place.
+      const width = await popup.evaluate((family) => {
+        const context = document.createElement('canvas').getContext('2d')!
+        context.font = `600 100px ${family}`
+        return context.measureText('For God so loved the world').width
+      }, fontFamily)
+      widths.add(width)
+    }
+    expect(names).toHaveLength(9)
+    expect(widths.size).toBe(9)
+
+    await page.reload()
+    await expect(font).toHaveValue(names[8])
+  })
+
+  test('text is fitted again when a font arrives late', async ({ page }) => {
+    await page.context().route('**/fonts/*.woff2', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      await route.continue()
+    })
+    await add(page, 'Ps 23:1-6')
+    const popup = await goLiveInNewPopup(page)
+    await page.getByLabel(/^Font/).selectOption('Montserrat') // Wider than the font it replaces.
+    await expect.poll(async () => (await look(popup)).fontFamily).toContain('Montserrat')
+    await expectToFit(popup)
+    await expectToFit(page)
   })
 })

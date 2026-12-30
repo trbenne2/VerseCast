@@ -192,9 +192,20 @@ describe('parseState', () => {
   })
 
   test('fills in settings that an older save did not have', () => {
-    const saved = JSON.stringify({ slides: [], settings: { dark: true } })
-    expect(parseState(saved).settings).toEqual({ ...initialState.settings, dark: true })
+    const saved = JSON.stringify({ slides: [], settings: { showRef: false } })
+    expect(parseState(saved).settings).toEqual({ ...initialState.settings, showRef: false })
     expect(parseState(saved).version).toBe('KJV')
+  })
+
+  test('keeps the dark look of an older save', () => {
+    const settings = (dark: boolean) =>
+      parseState(JSON.stringify({ slides: [], settings: { dark } })).settings
+    expect(settings(false)).toEqual(initialState.settings)
+    expect(settings(true)).toEqual({
+      ...initialState.settings,
+      background: '#0a0a0a',
+      textColor: '#fafafa',
+    })
   })
 
   test.each([null, '', '{oops', 'null', '5', '{}'])('starts fresh from %j', (json) => {
